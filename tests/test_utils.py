@@ -191,3 +191,28 @@ def test_remove_paths_with_get_skip_paths_from_cruft_state_and_pyproject_toml(tm
 
     assert not (repo0 / ".mypy_cache").exists()
     assert not (repo0 / ".ruff_cache").exists()
+
+
+def test_remove_paths_symlink_to_dir(tmp_path: Path):
+    repo0 = tmp_path / "repo0"
+    repo0.mkdir()
+    target_dir = tmp_path / "target_dir"
+    target_dir.mkdir()
+    (target_dir / "keep.txt").touch()
+
+    link = repo0 / "dir_link"
+    link.symlink_to(target_dir, target_is_directory=True)
+
+    utils.generate._remove_paths(repo0, {Path("dir_link")})
+    assert not link.is_symlink()
+    assert (target_dir / "keep.txt").exists()
+
+
+def test_remove_paths_broken_symlink(tmp_path: Path):
+    repo0 = tmp_path / "repo0"
+    repo0.mkdir()
+    broken = repo0 / "broken_link"
+    broken.symlink_to(tmp_path / "does_not_exist")
+
+    utils.generate._remove_paths(repo0, {Path("broken_link")})
+    assert not broken.is_symlink()
