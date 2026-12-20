@@ -191,3 +191,22 @@ def test_remove_paths_with_get_skip_paths_from_cruft_state_and_pyproject_toml(tm
 
     assert not (repo0 / ".mypy_cache").exists()
     assert not (repo0 / ".ruff_cache").exists()
+
+
+def test_get_skip_paths_does_not_mutate_cruft_state(tmp_path: Path):
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text(
+        dedent(
+            """
+            [tool.cruft]
+            skip = ["docs/*", "CHANGELOG.md"]
+            """
+        )
+    )
+    cruft_state = {"skip": [".git"]}
+
+    first = utils.generate._get_skip_paths(cruft_state, pyproject)
+    second = utils.generate._get_skip_paths(cruft_state, pyproject)
+
+    assert cruft_state == {"skip": [".git"]}
+    assert first == second == {Path(".git"), "docs/*", Path("CHANGELOG.md")}
