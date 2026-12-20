@@ -35,7 +35,12 @@ def create(
                 cookiecutter_template_dir = cookiecutter_template_dir / directory
 
             if extra_context_file:
-                extra_context = utils.cookiecutter.get_extra_context_from_file(extra_context_file)
+                extra_context_from_file = utils.cookiecutter.get_extra_context_from_file(
+                    extra_context_file
+                )
+                if extra_context:
+                    extra_context_from_file.update(extra_context)
+                extra_context = extra_context_from_file
             context = utils.cookiecutter.generate_cookiecutter_context(
                 template_git_url,
                 last_commit,

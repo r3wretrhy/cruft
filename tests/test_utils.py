@@ -191,3 +191,42 @@ def test_remove_paths_with_get_skip_paths_from_cruft_state_and_pyproject_toml(tm
 
     assert not (repo0 / ".mypy_cache").exists()
     assert not (repo0 / ".ruff_cache").exists()
+
+
+def test_create_merges_extra_context_and_extra_context_file(tmp_path: Path):
+    import json
+    from git import Repo
+    import cruft
+
+    template_dir = tmp_path / "template"
+    project_tmpl = template_dir / "{{ cookiecutter.project_slug }}"
+    project_tmpl.mkdir(parents=True)
+    (template_dir / "cookiecutter.json").write_text(
+        json.dumps({"project_slug": "default_proj", "author": "default_author", "license": "MIT"})
+    )
+    (project_tmpl / "README.md").write_text(
+        "{{ cookiecutter.project_slug }} by {{ cookiecutter.author }} ({{ cookiecutter.license }})\n"
+    )
+    repo = Repo.init(template_dir)
+    repo.index.add(["cookiecutter.json", "{{ cookiecutter.project_slug }}/README.md"])
+    with repo.config_writer() as cw:
+        cw.set_value("user", "name", "Test")
+        cw.set_value("user", "email", "test@example.com")
+    repo.index.commit("initial")
+
+    extra_file = tmp_path / "extra.json"
+    extra_file.write_text(json.dumps({"author": "from_file", "license": "Apache-2.0"}))
+
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    created = cruft.create(
+        str(template_dir),
+        output_dir=out_dir,
+        extra_context={"project_slug": "my_proj", "author": "from_cli"},
+        extra_context_file=extra_file,
+        no_input=True,
+    )
+
+    assert created == out_dir / "my_proj"
+    readme = (created / "README.md").read_text()
+    assert readme == "my_proj by from_cli (Apache-2.0)\n"
