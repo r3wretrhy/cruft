@@ -113,7 +113,7 @@ def _generate_output(
 
 
 def _get_skip_paths(cruft_state: CruftState, pyproject_file: Path) -> Set[Union[str, Path]]:
-    skip_cruft = cruft_state.get("skip", [])
+    skip_cruft = list(cruft_state.get("skip", []))
     if tomllib and pyproject_file.is_file():
         pyproject_cruft = tomllib.loads(pyproject_file.read_text()).get("tool", {}).get("cruft", {})
         skip_cruft.extend(pyproject_cruft.get("skip", []))
