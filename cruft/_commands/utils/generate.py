@@ -144,7 +144,12 @@ def _remove_readonly(func, path, _):  # pragma: no cov_4_nix
 
 
 def _remove_single_path(path: Path):
-    if path.is_dir():
+    if path.is_symlink():
+        try:
+            path.unlink()
+        except Exception as exc:  # pragma: no cover
+            raise Exception("Failed to remove symlink.") from exc
+    elif path.is_dir():
         try:
             rmtree(path, ignore_errors=False, onerror=_remove_readonly)
         except Exception:  # pragma: no cover
