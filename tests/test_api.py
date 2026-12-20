@@ -339,3 +339,57 @@ def test_diff_git_subdir(capfd, tmpdir):
     )
 
     assert cruft.update(project_dir, checkout="updated")
+
+
+def test_apply_project_updates_prompt_choices(tmp_path, monkeypatch, capsys):
+    import io
+    import sys
+
+    from cruft._commands.update import _apply_project_updates
+
+    old_dir = tmp_path / "old"
+    new_dir = tmp_path / "new"
+    project_dir = tmp_path / "project"
+    for d in (old_dir, new_dir, project_dir):
+        d.mkdir()
+    (old_dir / "file.txt").write_text("old\n")
+    (new_dir / "file.txt").write_text("new\n")
+    (project_dir / "file.txt").write_text("old\n")
+
+    monkeypatch.setattr(sys, "stdin", io.StringIO("v\nn\n"))
+    applied = _apply_project_updates(
+        old_main_directory=old_dir,
+        new_main_directory=new_dir,
+        project_dir=project_dir,
+        skip_update=False,
+        skip_apply_ask=False,
+        allow_untracked_files=False,
+    )
+    assert applied is False
+    out = capsys.readouterr().out
+    assert "(y, n, s, v)" in out
+    assert (project_dir / "file.txt").read_text() == "old\n"
+
+    monkeypatch.setattr(sys, "stdin", io.StringIO("s\n"))
+    applied = _apply_project_updates(
+        old_main_directory=old_dir,
+        new_main_directory=new_dir,
+        project_dir=project_dir,
+        skip_update=False,
+        skip_apply_ask=False,
+        allow_untracked_files=False,
+    )
+    assert applied is True
+    assert (project_dir / "file.txt").read_text() == "old\n"
+
+    monkeypatch.setattr(sys, "stdin", io.StringIO("y\n"))
+    applied = _apply_project_updates(
+        old_main_directory=old_dir,
+        new_main_directory=new_dir,
+        project_dir=project_dir,
+        skip_update=False,
+        skip_apply_ask=False,
+        allow_untracked_files=False,
+    )
+    assert applied is True
+    assert (project_dir / "file.txt").read_text() == "new\n"
